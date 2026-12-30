@@ -3,6 +3,7 @@
 ## Contents
 
 - Layers
+- The typed layer
 - Single package
 - Monorepo
 - Existing ESLint config
@@ -19,6 +20,17 @@ Each file in `../templates/eslint/` is one layer. Copy `base.mjs` and only the l
 
 Use `.mjs` for all ESLint config files. ESLint needs the extra package `jiti` to load a `.ts` config in Node.js.
 
+## The typed layer
+
+Add `typed.mjs` to each project with TypeScript. It reports a promise without `await`, `return`, `void` or `catch`. Its rule reads the types, so lint gets slower.
+
+ESLint must find a `tsconfig.json` file that includes each checked file. The layer skips files such as `drizzle.config.ts`, because they are often not included. If ESLint reports that the project service did not find a file, do one of these:
+
+- In a new project, add the directory to `include` in `tsconfig.json`.
+- In an existing project, add the file pattern to `ignores` in `typed.mjs`, and list it in the report.
+
+Do not add `void` or an empty `catch` only to make the rule pass. If a call must run in the background, use `void` and handle its errors in the called function.
+
 ## Single package
 
 1. Copy the layers into an `eslint/` directory in the project.
@@ -28,8 +40,9 @@ Use `.mjs` for all ESLint config files. ESLint needs the extra package `jiti` to
    import { defineConfig } from 'eslint/config'
    import base from './eslint/base.mjs'
    import drizzle from './eslint/drizzle.mjs'
+   import typed from './eslint/typed.mjs'
 
-   export default defineConfig(base, drizzle)
+   export default defineConfig(base, typed, drizzle)
    ```
 
 3. Add the scripts:
@@ -63,8 +76,9 @@ Use `.mjs` for all ESLint config files. ESLint needs the extra package `jiti` to
    ```js
    import { defineConfig } from 'eslint/config'
    import base from '@repo/eslint-config/base'
+   import typed from '@repo/eslint-config/typed'
 
-   export default defineConfig(base)
+   export default defineConfig(base, typed)
    ```
 
 4. In each of those packages, add `eslint` and the config package as development dependencies. Use `workspace:*` with Bun, pnpm and Yarn. Use `*` with npm.
@@ -82,11 +96,11 @@ Keep the current entries. Add the layers after them, because the last entry wins
 
 ## Prettier
 
-If the project has a Prettier config, keep it. If not, copy `../templates/prettierrc.json` to `.prettierrc.json` and `../templates/prettierignore` to `.prettierignore`.
+If the project has a Prettier config, keep it, and add only the absent lines to `.prettierignore`. If not, copy `../templates/prettierrc.json` to `.prettierrc.json` and `../templates/prettierignore` to `.prettierignore`.
 
 An existing project without a Prettier config still has a style. Read some source files first. If the code uses semicolons, double quotes, trailing commas or another indent, set those options in `.prettierrc.json` to match the code. Tell the user which options are different from the template.
 
-Prettier owns the format. `@stylistic` owns only the blank lines that Prettier does not set. Do not enable other `@stylistic` rules, and do not enable `padded-blocks`. Prettier removes the blank lines that it asks for.
+Prettier owns the format. `@stylistic` owns only what Prettier does not set: blank lines, the space in comments and short JSX. `eslint-config-prettier` turns off 70 of its 88 rules, because Prettier does that work. Do not turn them on again. For example, `padded-blocks` asks for blank lines that Prettier removes.
 
 `eslint-config-prettier` lists `curly` as a special rule. The option `multi-line` permits a guard on one line, for example `if (!user) return null`. If Prettier splits a long guard, ESLint adds the braces. For this reason `lint-staged` runs Prettier, then ESLint, then Prettier.
 
@@ -96,16 +110,17 @@ Run `prettier --check .` before you add the `format:check` script. If it fails, 
 
 ## Gradual mode for existing code
 
-For a new project, fix all errors. For an existing project, record the current errors, so that only new code must obey the rules:
+For a new project, fix all errors. For an existing project, record the current errors one time, in the first setup. Then only new code must obey the rules:
 
 ```sh
 eslint . --suppress-all
 ```
 
+- If the project has an `eslint-suppressions.json` file, do not run this command. It would record new errors as old ones.
 - In a monorepo, run it in each package that has an `eslint.config.mjs` file.
 - Keep each `eslint-suppressions.json` file in git. If the file is empty, delete it.
 - ESLint does not change the recorded errors, not even with `--fix`. If a file has a recorded error and gets a new error of the same rule, `--fix` does not correct the new one. Correct it by hand.
-- If a file gets more errors of a rule than the record permits, `lint` fails.
+- If a file gets more errors of a rule than the record permits, `lint` fails. It then lists all errors of that rule in the file, the old ones also.
 - If someone fixes a recorded error, `lint` fails until they run `eslint . --prune-suppressions` and commit the result. Thus the number can only go down.
 
 If the user chose strict mode, run `eslint . --fix`, fix the rest by hand, and record nothing. Tell the user that the diff can be large.
@@ -118,18 +133,21 @@ For an existing project, do not change compiler options. List the strict options
 
 ## RuboCop map
 
-| RuboCop cop                         | RuboCop default | Rule here                                                       | Limit here                        | Auto-fix |
-| ----------------------------------- | --------------- | --------------------------------------------------------------- | --------------------------------- | -------- |
-| `Metrics/MethodLength`              | 10              | `max-lines-per-function`                                        | 30, or 50 in tests and components | No       |
-| `Metrics/ClassLength`               | 100             | `max-lines` for the file. ESLint has no rule for a class.       | 300                               | No       |
-| `Metrics/ParameterLists`            | 5               | `max-params`                                                    | 4                                 | No       |
-| `Metrics/CyclomaticComplexity`      | 7               | `complexity`                                                    | 10                                | No       |
-| `Metrics/BlockNesting`              | 3               | `max-depth`                                                     | 3                                 | No       |
-| `Style/GuardClause`                 | On              | `unicorn/prefer-early-return`, `no-else-return`, `no-lonely-if` | On                                | Partial  |
-| `Style/IfUnlessModifier`            | On              | `curly` with `multi-line` permits the one-line guard            | On                                | Yes      |
-| `Layout/EmptyLineAfterGuardClause`  | On              | `@stylistic/padding-line-between-statements`                    | On                                | Yes      |
-| Blank line before `return`          | No cop          | `@stylistic/padding-line-between-statements`                    | On                                | Yes      |
-| `Layout/EmptyLinesAroundMethodBody` | On              | Prettier removes these lines                                    | On                                | Yes      |
+| RuboCop cop                         | RuboCop default | Rule here                                                                              | Limit here                        | Auto-fix |
+| ----------------------------------- | --------------- | -------------------------------------------------------------------------------------- | --------------------------------- | -------- |
+| `Metrics/MethodLength`              | 10              | `max-lines-per-function`                                                               | 30, or 50 in tests and components | No       |
+| `Metrics/ClassLength`               | 100             | `max-lines` for the file. ESLint has no rule for a class.                              | 300                               | No       |
+| `Metrics/ParameterLists`            | 5               | `max-params`                                                                           | 4                                 | No       |
+| `Metrics/CyclomaticComplexity`      | 7               | `complexity`                                                                           | 10                                | No       |
+| `Metrics/BlockNesting`              | 3               | `max-depth`                                                                            | 3                                 | No       |
+| `Style/GuardClause`                 | On              | `unicorn/prefer-early-return`, `no-else-return`, `no-lonely-if`                        | On                                | Partial  |
+| `Style/IfUnlessModifier`            | On              | `curly` with `multi-line` permits the one-line guard                                   | On                                | Yes      |
+| `Layout/EmptyLineAfterGuardClause`  | On              | `@stylistic/padding-line-between-statements`                                           | On                                | Yes      |
+| Blank line before `return`          | No cop          | `@stylistic/padding-line-between-statements`                                           | On                                | Yes      |
+| `Layout/EmptyLineBetweenDefs`       | On              | `@stylistic/lines-between-class-members`, `@stylistic/padding-line-between-statements` | On                                | Yes      |
+| `Layout/LeadingCommentSpace`        | On              | `@stylistic/spaced-comment`                                                            | On                                | Yes      |
+| Blank line after the imports        | No cop          | `@stylistic/padding-line-between-statements`                                           | On                                | Yes      |
+| `Layout/EmptyLinesAroundMethodBody` | On              | Prettier removes these lines                                                           | On                                | Yes      |
 
 Blank lines and comments do not count in the limits. Thus the spacing rules never push a function over its limit.
 

@@ -40,12 +40,36 @@ const earlyReturnRules = {
   'unicorn/prefer-early-return': 'error'
 }
 
+const functionOrExport = type => ({
+  selector: `:matches(${type}, ExportNamedDeclaration[declaration.type="${type}"], ExportDefaultDeclaration[declaration.type="${type}"])`
+})
+const functions = functionOrExport('FunctionDeclaration')
+const overloads = functionOrExport('TSDeclareFunction')
+
 const spacingRules = {
   '@stylistic/padding-line-between-statements': [
     'error',
+    { blankLine: 'always', prev: 'import', next: '*' },
+    { blankLine: 'any', prev: 'import', next: 'import' },
+    { blankLine: 'always', prev: functions, next: '*' },
+    { blankLine: 'always', prev: '*', next: functions },
+    { blankLine: 'any', prev: overloads, next: functions },
     { blankLine: 'always', prev: 'if', next: '*' },
     { blankLine: 'any', prev: 'if', next: 'if' },
     { blankLine: 'always', prev: '*', next: 'return' }
+  ],
+  '@stylistic/lines-between-class-members': [
+    'error',
+    'always',
+    { exceptAfterSingleLine: true }
+  ],
+  '@stylistic/spaced-comment': [
+    'error',
+    'always',
+    {
+      line: { markers: ['/', '#region', '#endregion'] },
+      block: { markers: ['!', '#__PURE__', '@__PURE__'], balanced: true }
+    }
   ]
 }
 

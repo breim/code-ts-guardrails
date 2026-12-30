@@ -34,6 +34,7 @@ Read a stack guide only if its dependency is present.
 
 | Dependency           | Guide                                                  | ESLint layers                       |
 | -------------------- | ------------------------------------------------------ | ----------------------------------- |
+| `typescript`         | [references/eslint.md](references/eslint.md)           | `typed.mjs`                         |
 | `react`              | none                                                   | `react.mjs`                         |
 | `next`               | [references/next.md](references/next.md)               | `react.mjs`, `next.mjs`             |
 | `elysia`             | [references/elysia.md](references/elysia.md)           | none                                |
@@ -46,20 +47,20 @@ If the user starts a new project and has not chosen a stack, propose these defau
 
 ## Step 2: Decide
 
-| If                               | Then                                                                                                                                          |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `typescript` is not installed    | Install 6.0.3. Do not install `latest`. It is version 7, and `typescript-eslint` supports only versions below 6.1.                            |
-| `typescript` is 6.1 or later     | Stop and tell the user. Do not downgrade without approval.                                                                                    |
-| Node.js is older than 22.22.1    | Stop and ask the user to upgrade. `lint-staged` 17 needs 22.22.1, and `eslint-plugin-unicorn` 81 needs 22.13.                                 |
-| ESLint is version 9              | Propose version 10. If the user declines, remove `unicorn` from `base.mjs`. Its early return rule needs ESLint 10.4.                          |
-| `eslint-config-next` is in use   | Keep it. Do not add `react.mjs` or `next.mjs`, because it already registers those plugins. With ESLint 10 it must be version 16.4.0 or later. |
-| Biome or Oxlint is in use        | Ask the user: keep it, or change to ESLint with Prettier. If the user keeps it, skip the ESLint and Prettier parts.                           |
-| Lefthook or pre-commit is in use | Keep it. Add the hook commands there, and do not install Husky.                                                                               |
-| The project has no TypeScript    | Use the same ESLint layers. Skip the typecheck script.                                                                                        |
+| If                                                      | Then                                                                                                                                          |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| The project has `.ts` files but no `typescript` package | Install 6.0.3. Do not install `latest`. It is version 7, and `typescript-eslint` supports only versions below 6.1.                            |
+| `typescript` is 6.1 or later                            | Stop and tell the user. Do not downgrade without approval.                                                                                    |
+| Node.js is older than 22.22.1                           | Stop and ask the user to upgrade. `lint-staged` 17 needs 22.22.1, and `eslint-plugin-unicorn` 81 needs 22.13.                                 |
+| ESLint is version 9                                     | Propose version 10. If the user declines, remove `unicorn` from `base.mjs`. Its early return rule needs ESLint 10.4.                          |
+| `eslint-config-next` is in use                          | Keep it. Do not add `react.mjs` or `next.mjs`, because it already registers those plugins. With ESLint 10 it must be version 16.4.0 or later. |
+| Biome or Oxlint is in use                               | Ask the user: keep it, or change to ESLint with Prettier. If the user keeps it, skip the ESLint and Prettier parts.                           |
+| Lefthook or pre-commit is in use                        | Keep it. Add the hook commands there, and do not install Husky.                                                                               |
+| The project has only JavaScript files                   | Use the same ESLint layers, and install `typescript` 6.0.3 because `typescript-eslint` needs it. Skip the typecheck script.                   |
 
 ## Step 3: Plan
 
-Show one plan to the user with these parts:
+First read each guide that applies, because some guides have a decision for the plan. Then show one plan to the user with these parts:
 
 1. The facts from step 1.
 2. The packages to install, with exact versions from the table below.
@@ -67,7 +68,7 @@ Show one plan to the user with these parts:
 4. The conflicts, and the setting that you keep.
 5. The parts that you skip, with the reason.
 
-Ask for approval. Name the two choices that the user can change: the function limit (30 lines, or 50 in tests and components) and the mode for existing code (gradual or strict).
+Ask for approval, unless the user already gave it. Name the two choices that the user can change: the function limit (30 lines, or 50 in tests and components) and the mode for existing code (gradual or strict).
 
 ## Step 4: Apply
 
@@ -80,7 +81,7 @@ Do the parts in this order. Read each guide when you get to it.
 5. [references/knip.md](references/knip.md): unused files, exports and dependencies. Do it after the hooks, because Knip reads their config files.
 6. [references/agent-rules.md](references/agent-rules.md): `AGENTS.md`.
 
-Tested versions on 2026-12-30. Install these exact versions as development dependencies.
+Tested versions on 2026-12-30. Install these exact versions as development dependencies. In a monorepo, the ESLint plugins are `dependencies` of the shared config package.
 
 | Package                             | Version      | Needed for    |
 | ----------------------------------- | ------------ | ------------- |
@@ -111,7 +112,7 @@ Tested versions on 2026-12-30. Install these exact versions as development depen
 Run all of these checks. If a check fails, fix the cause and run it again. Do not loosen a rule to make a check pass.
 
 1. Run the `lint`, `typecheck`, `knip` and `test` scripts. Run `format:check` if you added it. Each one must exit with code 0. If the project has no tests, say so in the report. Do not count an empty test run as a pass.
-2. Create a temporary file in the source directory with a `return` directly after another statement. In a monorepo, do this in each package with code, and add `--continue` to the `turbo` command. The `lint` script must report `@stylistic/padding-line-between-statements`. Delete the file.
+2. Create a temporary file in the source directory with a `return` directly after another statement. In a monorepo, do this in each package with code, and add `--continue` to the `turbo` command. The `lint` script must report `@stylistic/padding-line-between-statements` for that file. Delete the file.
 3. Send `Bad message` to `commitlint` through standard input. It must fail. Send `feat: add guardrails`. It must pass.
 4. Run `git config core.hooksPath`. It must print `.husky/_`. Husky exits with code 0 also when git rejects the change.
 5. Read `git status`. Only the files from the plan can be different.
@@ -122,4 +123,8 @@ Give the user one table with each part and its status: done, partial or skipped.
 
 ## If you run this again
 
-First compare the project with the plan. Change only what is different. Do not add a second copy of a rule, a script, a hook line or a block in `AGENTS.md`. If nothing is different, say so and change no file.
+First compare the project with the plan. Change only what is different. Do not add a second copy of a rule, a script, a hook line or a block in `AGENTS.md`. If a hook already runs an equivalent command, replace that command.
+
+Never make the record of old errors larger. Do not run `--suppress-all` when an `eslint-suppressions.json` file exists, and do not increase `--max-issues`. If a check reports a new error in application code, that check stays red. List the error in the report, and do not correct it in the setup.
+
+Keep the lines that the project added to the marked block in `AGENTS.md`. If nothing is different, say so and change no file.

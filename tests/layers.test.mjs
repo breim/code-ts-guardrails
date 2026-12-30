@@ -34,7 +34,7 @@ const samples = [
     name: 'three: reused vector',
     layer: three,
     source:
-      'const next = new Vector3()\nexport function animate() { mesh.position.copy(next.set(1, 2, 3)) }',
+      'const next = new Vector3()\n\nexport function animate() { mesh.position.copy(next.set(1, 2, 3)) }',
     expected: []
   },
   {
@@ -53,7 +53,7 @@ const samples = [
     name: 'r3f: new vector in useFrame',
     layer: r3f,
     source:
-      'import { useFrame } from "@react-three/fiber"\nexport function Box() { useFrame(() => { ref.current.position.copy(new THREE.Vector3()) })\n\nreturn null }',
+      'import { useFrame } from "@react-three/fiber"\n\nexport function Box() { useFrame(() => { ref.current.position.copy(new THREE.Vector3()) })\n\nreturn null }',
     filePath: 'Box.tsx',
     expected: ['@react-three/no-new-in-loop']
   },
@@ -61,9 +61,44 @@ const samples = [
     name: 'react: conditional hook',
     layer: react,
     source:
-      'import { useState } from "react"\nexport function Card(props: { on: boolean }) { if (props.on) useState(0)\n\nreturn null }',
+      'import { useState } from "react"\n\nexport function Card(props: { on: boolean }) { if (props.on) useState(0)\n\nreturn null }',
     filePath: 'Card.tsx',
     expected: ['react-hooks/rules-of-hooks']
+  },
+  {
+    name: 'react: an empty element with a closing tag',
+    layer: react,
+    source: 'export const card = <Card></Card>',
+    filePath: 'Card.tsx',
+    expected: ['@stylistic/jsx-self-closing-comp']
+  },
+  {
+    name: 'react: a prop that is set to true',
+    layer: react,
+    source: 'export const card = <Card open={true} />',
+    filePath: 'Card.tsx',
+    expected: ['@stylistic/jsx-shorthand-boolean']
+  },
+  {
+    name: 'react: a long fragment',
+    layer: react,
+    source: 'export const card = <React.Fragment><Card /></React.Fragment>',
+    filePath: 'Card.tsx',
+    expected: ['@stylistic/jsx-shorthand-fragment']
+  },
+  {
+    name: 'react: a string in braces',
+    layer: react,
+    source: "export const card = <Card title={'Lamp'} />",
+    filePath: 'Card.tsx',
+    expected: ['@stylistic/jsx-curly-brace-presence']
+  },
+  {
+    name: 'react: short JSX',
+    layer: react,
+    source: 'export const card = <><Card open title="Lamp" />{" "}</>',
+    filePath: 'Card.tsx',
+    expected: []
   },
   {
     name: 'next: plain img element',

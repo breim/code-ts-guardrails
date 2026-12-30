@@ -59,6 +59,56 @@ const samples = [
     expected: ['curly']
   },
   {
+    name: 'code directly after the imports',
+    source:
+      "import { a } from 'a'\nimport { b } from 'b'\nexport const c = a + b\n",
+    expected: [spacing]
+  },
+  {
+    name: 'a blank line after the imports',
+    source:
+      "import { a } from 'a'\nimport { b } from 'b'\n\nexport const c = a + b\n",
+    expected: []
+  },
+  {
+    name: 'two functions without a blank line',
+    source: 'export function first() {}\nfunction second() {}\n\nsecond()\n',
+    expected: [spacing]
+  },
+  {
+    name: 'code directly after a function',
+    source: 'function first() {}\nfirst()\n',
+    expected: [spacing]
+  },
+  {
+    name: 'function overloads that stay together',
+    source:
+      'export function parse(value: string): string\nexport function parse(value: number): number\nexport function parse(value: unknown) {\n  return value\n}\n',
+    expected: []
+  },
+  {
+    name: 'two methods without a blank line',
+    source:
+      'export class Cart {\n  add() {\n    this.count = 1\n  }\n  clear() {\n    this.count = 0\n  }\n}\n',
+    expected: ['@stylistic/lines-between-class-members']
+  },
+  {
+    name: 'fields that stay together',
+    source: 'export class Cart {\n  count = 0\n  total = 0\n}\n',
+    expected: []
+  },
+  {
+    name: 'a comment without a space',
+    source: '//note\nexport const a = 1\n',
+    expected: ['@stylistic/spaced-comment']
+  },
+  {
+    name: 'comments that tools read',
+    source:
+      '/// <reference types="node" />\n//#region data\n/** The first value. */\nexport const a = /*#__PURE__*/ create()\n//#endregion\n',
+    expected: []
+  },
+  {
     name: 'an else after a return',
     source: inFunction(
       'if (a > 1) {',
@@ -175,7 +225,7 @@ describe('size limits', () => {
 test('import-x/no-cycle reports a cycle of two files', async () => {
   const cwd = await realpath(await mkdtemp(join(tmpdir(), 'guardrails-')))
   const fileThatImports = (own, other) =>
-    `import { ${other} } from './${other}'\nexport const ${own} = () => ${other}\n`
+    `import { ${other} } from './${other}'\n\nexport const ${own} = () => ${other}\n`
   await writeFile(join(cwd, 'a.ts'), fileThatImports('a', 'b'))
   await writeFile(join(cwd, 'b.ts'), fileThatImports('b', 'a'))
   const eslint = new ESLint({

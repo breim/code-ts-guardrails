@@ -11,7 +11,7 @@
 ## Set up
 
 1. Add the `three.mjs` layer. For React Three Fiber, add `r3f.mjs` also. Its plugin is a beta version, because the stable version 0.1.2 does not have the flat config for ESLint 10.
-2. Keep the function limit of 30 lines. A long frame loop is a sign that the systems need to be separate functions, for example `movePlayer`, `resolveCollisions` and `syncMeshes`.
+2. Keep the function limit: 30 lines, or 50 in a `.tsx` file. A long frame loop is a sign that the systems need to be separate functions, for example `movePlayer`, `resolveCollisions` and `syncMeshes`.
 3. If a file has only shader source or level data, turn off `max-lines` for that file pattern. Do not turn it off for the full project.
 
 ## What the linter checks

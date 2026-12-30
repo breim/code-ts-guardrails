@@ -4,7 +4,7 @@
 
 1. If the project is not a git repository, ask the user before you run `git init`.
 2. Add the script `"prepare": "husky"` and run it one time.
-3. Copy the three files from `../templates/husky/` to `.husky/`. If a hook exists, add only the lines that are absent.
+3. Copy the three files from `../templates/husky/` to `.husky/`. If a hook exists, keep its other lines. Replace a line that already runs an equivalent command, so that no check runs two times.
 4. Copy `../templates/lint-staged.config.mjs` and `../templates/commitlint.config.mjs` to the root directory. If the project keeps its Prettier or ESLint in another tool, remove those commands.
 
 | Hook         | Command                  | Reason                                                            |
@@ -37,7 +37,7 @@ Look at `git remote -v` and at the `.github` directory. If there is no GitHub re
 
 If the project uses GitHub and has no workflow, copy `../templates/github/ci.yml` to `.github/workflows/ci.yml`. If it has a workflow, add only the absent steps to it.
 
-- The template uses Bun. For pnpm, replace the `setup-bun` step with `pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1`. Put it before `setup-node`, and use `pnpm install --frozen-lockfile`. For npm, remove the step and use `npm ci`.
+- The template uses Bun. For pnpm, replace the `setup-bun` step with `pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1`. Put it before `setup-node`, use `pnpm install --frozen-lockfile`, and replace each `bun run` with `pnpm run`. For npm, remove the step, use `npm ci`, and replace each `bun run` with `npm run`.
 - If a script in any package runs `bun`, for example `bun test`, keep the `setup-bun` step also. If `packageManager` is not Bun, replace `bun-version-file` with `bun-version` and a fixed version.
 - Keep only the steps whose script exists in `package.json`.
 - Pin each action to a full commit SHA. A tag can move.

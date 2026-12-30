@@ -13,7 +13,7 @@ Open your coding agent in your project and paste this:
 You can also install it as a skill:
 
 ```sh
-npx skills add breim/code-ts-guardrails@v1.0.0 --skill code-ts-guardrails
+npx skills add breim/code-ts-guardrails@v1.1.0 --skill code-ts-guardrails
 ```
 
 ## For AI agents
@@ -21,11 +21,11 @@ npx skills add breim/code-ts-guardrails@v1.0.0 --skill code-ts-guardrails
 1. Clone the release into a temporary directory, not into the project of the user:
 
    ```sh
-   git clone --depth 1 --branch v1.0.0 https://github.com/breim/code-ts-guardrails "$(mktemp -d)/code-ts-guardrails"
+   git clone --depth 1 --branch v1.1.0 https://github.com/breim/code-ts-guardrails "$(mktemp -d)/code-ts-guardrails"
    ```
 
 2. Read `skills/code-ts-guardrails/SKILL.md` in that clone, and follow its steps.
-3. Show the plan to the user. Wait for approval before you change a file.
+3. Show the plan to the user. Wait for approval before you change a file, unless the user already approved it.
 
 The `AGENTS.md` file in the root directory is for people and agents that change this repository. It is not a setup step.
 
@@ -33,7 +33,7 @@ The `AGENTS.md` file in the root directory is for people and agents that change 
 
 | Guardrail                  | What it does                                                                                       |
 | -------------------------- | -------------------------------------------------------------------------------------------------- |
-| ESLint with RuboCop habits | Functions of 30 lines, early returns, and a blank line before `return`                             |
+| ESLint with RuboCop habits | Functions of 30 lines, early returns, a blank line before `return`, and no forgotten `await`       |
 | Prettier                   | One format, with no conflict with the lint rules                                                   |
 | Husky and lint-staged      | Checks the staged files before each commit                                                         |
 | commitlint                 | Enforces Conventional Commits                                                                      |
