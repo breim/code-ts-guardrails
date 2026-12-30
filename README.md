@@ -68,3 +68,7 @@ bun run test
 ```
 
 If you change a version in `package.json`, change the table in `SKILL.md` also. A test compares them.
+
+## License
+
+[MIT](LICENSE)
